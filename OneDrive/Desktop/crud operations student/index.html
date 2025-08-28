@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>School Automation System</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f7fa;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h2 {
+      color: #2c3e50;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section h3 {
+      color: #34495e;
+      border-left: 4px solid #3498db;
+      padding-left: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    button {
+      padding: 10px 15px;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #ecf0f1;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .actions button {
+      margin-right: 5px;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>School Automation System</h2>
+
+  <div class="section">
+    <h3>Add Student</h3>
+    <div class="form-group">
+      <input type="text" id="name" placeholder="Name">
+      <input type="number" id="grade" placeholder="Grade">
+      <button onclick="addStudent()">Add Student</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Update Student</h3>
+    <div class="form-group">
+      <input type="number" id="update_id" placeholder="Student ID">
+      <input type="text" id="update_name" placeholder="New Name">
+      <input type="number" id="update_grade" placeholder="New Grade">
+      <button onclick="updateStudent()">Update Student</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Students List</h3>
+    <div class="form-group">
+      <button onclick="fetchStudents()">Refresh List</button>
+    </div>
+    <table id="studentTable">
+      <thead>
+        <tr><th>ID</th><th>Name</th><th>Grade</th><th>Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const API_URL = "http://localhost:8000/students/";
+
+  async function fetchStudents() {
+    const res = await fetch(API_URL);
+    const students = await res.json();
+    const tbody = document.querySelector("#studentTable tbody");
+    tbody.innerHTML = "";
+    students.forEach(s => {
+      const row = `
+        <tr>
+          <td>${s.id}</td>
+          <td>${s.name}</td>
+          <td>${s.grade}</td>
+          <td class="actions">
+            <button onclick="fillUpdateForm(${s.id}, '${s.name}', ${s.grade})">Update</button>
+            <button style="background-color:#e74c3c;" onclick="deleteStudentById(${s.id})">Delete</button>
+          </td>
+        </tr>`;
+      tbody.innerHTML += row;
+    });
+  }
+
+  async function addStudent() {
+    const name = document.getElementById("name").value;
+    const grade = parseInt(document.getElementById("grade").value);
+
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, grade })
+    });
+
+    const data = await res.json();
+    alert("Student added: " + JSON.stringify(data));
+    fetchStudents();
+  }
+
+  function fillUpdateForm(id, name, grade) {
+    document.getElementById("update_id").value = id;
+    document.getElementById("update_name").value = name;
+    document.getElementById("update_grade").value = grade;
+  }
+
+  async function updateStudent() {
+    const id = parseInt(document.getElementById("update_id").value);
+    const name = document.getElementById("update_name").value;
+    const grade = parseInt(document.getElementById("update_grade").value);
+
+    const res = await fetch(API_URL + id, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, grade })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert("Error: " + (data.detail || JSON.stringify(data)));
+      return;
+    }
+
+    alert("Student updated: " + JSON.stringify(data));
+    fetchStudents();
+  }
+
+  async function deleteStudentById(id) {
+    const res = await fetch(API_URL + id, {
+      method: "DELETE"
+    });
+
+    const data = await res.json();
+    if (data.detail || data.error) {
+      alert("Error: " + (data.detail || data.error));
+    } else {
+      alert(data.message);
+      fetchStudents();
+    }
+  }
+
+  window.onload = fetchStudents;
+</script>
+
+</body>
+</html>
